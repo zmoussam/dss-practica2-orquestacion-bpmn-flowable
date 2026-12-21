@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             xmlns:flowable="http://flowable.org/bpmn"
+             xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+             xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+             xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+             id="Definitions_flightBooking"
+             targetNamespace="http://ugr.es/dss">
+  <process id="flightBooking" name="Flight booking" isExecutable="true">
+    <startEvent id="start" />
+    <serviceTask id="checkEmployee" name="Check employee" flowable:delegateExpression="${checkEmployee}" />
+    <exclusiveGateway id="auth" name="Authorized?" default="s4" />
+    <serviceTask id="reject" name="Reject unauthorized" flowable:delegateExpression="${rejectEmployee}" />
+    <parallelGateway id="parallelSplit" name="Ask both airlines" />
+    <serviceTask id="quoteIberia" name="Quote Iberia" flowable:delegateExpression="${quoteIberia}" />
+    <serviceTask id="quoteVueling" name="Quote Vueling" flowable:delegateExpression="${quoteVueling}" />
+    <parallelGateway id="parallelJoin" name="Both quotes ready" />
+    <serviceTask id="chooseOffer" name="Choose best offer" flowable:delegateExpression="${chooseOffer}" />
+    <endEvent id="end" />
+
+    <sequenceFlow id="s1" sourceRef="start" targetRef="checkEmployee" />
+    <sequenceFlow id="s2" sourceRef="checkEmployee" targetRef="auth" />
+    <sequenceFlow id="s4" name="No" sourceRef="auth" targetRef="reject" />
+    <sequenceFlow id="s3" sourceRef="reject" targetRef="end" />
+    <sequenceFlow id="s5" name="Yes" sourceRef="auth" targetRef="parallelSplit">
+      <conditionExpression xsi:type="tFormalExpression">${authorized}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="s7" sourceRef="parallelSplit" targetRef="quoteIberia" />
+    <sequenceFlow id="s8" sourceRef="parallelSplit" targetRef="quoteVueling" />
+    <sequenceFlow id="s9" sourceRef="quoteIberia" targetRef="parallelJoin" />
+    <sequenceFlow id="s10" sourceRef="quoteVueling" targetRef="parallelJoin" />
+    <sequenceFlow id="s11" sourceRef="parallelJoin" targetRef="chooseOffer" />
+    <sequenceFlow id="s6" sourceRef="chooseOffer" targetRef="end" />
+  </process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_flightBooking">
+    <bpmndi:BPMNPlane id="BPMNPlane_flightBooking" bpmnElement="flightBooking">
+      <bpmndi:BPMNShape id="shape_start" bpmnElement="start"><dc:Bounds x="100" y="220" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_checkEmployee" bpmnElement="checkEmployee"><dc:Bounds x="190" y="198" width="130" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_auth" bpmnElement="auth" isMarkerVisible="true"><dc:Bounds x="380" y="213" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_reject" bpmnElement="reject"><dc:Bounds x="510" y="100" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_parallelSplit" bpmnElement="parallelSplit"><dc:Bounds x="520" y="310" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_quoteIberia" bpmnElement="quoteIberia"><dc:Bounds x="640" y="240" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_quoteVueling" bpmnElement="quoteVueling"><dc:Bounds x="640" y="390" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_parallelJoin" bpmnElement="parallelJoin"><dc:Bounds x="860" y="310" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_chooseOffer" bpmnElement="chooseOffer"><dc:Bounds x="960" y="295" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_end" bpmnElement="end"><dc:Bounds x="1190" y="317" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="edge_s1" bpmnElement="s1"><di:waypoint x="136" y="238" /><di:waypoint x="190" y="238" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_s2" bpmnElement="s2"><di:waypoint x="320" y="238" /><di:waypoint x="380" y="238" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_s4" bpmnElement="s4"><di:waypoint x="405" y="213" /><di:waypoint x="405" y="140" /><di:waypoint x="510" y="140" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_s5" bpmnElement="s5"><di:waypoint x="405" y="263" /><di:waypoint x="405" y="335" /><di:waypoint x="520" y="335" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_s7" bpmnElement="s7"><di:waypoint x="545" y="310" /><di:waypoint x="545" y="280" /><di:waypoint x="640" y="280" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_s8" bpmnElement="s8"><di:waypoint x="545" y="360" /><di:waypoint x="545" y="430" /><di:waypoint x="640" y="430" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_s9" bpmnElement="s9"><di:waypoint x="790" y="280" /><di:waypoint x="885" y="280" /><di:waypoint x="885" y="310" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_s10" bpmnElement="s10"><di:waypoint x="790" y="430" /><di:waypoint x="885" y="430" /><di:waypoint x="885" y="360" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_s11" bpmnElement="s11"><di:waypoint x="910" y="335" /><di:waypoint x="960" y="335" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_s6" bpmnElement="s6"><di:waypoint x="1110" y="335" /><di:waypoint x="1190" y="335" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_s3" bpmnElement="s3"><di:waypoint x="660" y="140" /><di:waypoint x="1208" y="140" /><di:waypoint x="1208" y="317" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</definitions>

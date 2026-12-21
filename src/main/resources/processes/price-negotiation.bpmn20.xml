@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             xmlns:flowable="http://flowable.org/bpmn"
+             xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+             xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+             xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+             id="Definitions_priceNegotiation"
+             targetNamespace="http://ugr.es/dss">
+
+  <error id="err_ENTRADA_INVALIDA" errorCode="ENTRADA_INVALIDA" />
+  <error id="err_PRODUCTO_DESCONOCIDO" errorCode="PRODUCTO_DESCONOCIDO" />
+  <error id="err_SIN_EXISTENCIAS" errorCode="SIN_EXISTENCIAS" />
+
+  <process id="priceNegotiation" name="Price negotiation" isExecutable="true">
+    <startEvent id="start" name="Request" />
+    <serviceTask id="validate" name="Validate input" flowable:delegateExpression="${validateNegotiation}" />
+    <serviceTask id="stock" name="Check stock" flowable:delegateExpression="${checkStock}" />
+    <serviceTask id="init" name="Initialise negotiation" flowable:delegateExpression="${initNegotiation}" />
+    <serviceTask id="buyer" name="Evaluate buyer" flowable:delegateExpression="${evaluateBuyer}" />
+    <exclusiveGateway id="gwAccept" name="Accepted?" default="f_accept_no" />
+    <exclusiveGateway id="gwLimit" name="Round limit reached?" default="f_limit_no" />
+    <serviceTask id="seller" name="Seller makes new offer" flowable:delegateExpression="${nextOffer}" />
+    <exclusiveGateway id="gwStagnant" name="Price unchanged?" default="f_stag_no" />
+    <serviceTask id="apply" name="Apply offer" flowable:delegateExpression="${applyOffer}" />
+
+    <serviceTask id="agreement" name="ACUERDO" flowable:delegateExpression="${buildAgreement}" />
+    <serviceTask id="maxRounds" name="SIN_ACUERDO (max. rondas)" flowable:delegateExpression="${buildMaxRounds}" />
+    <serviceTask id="stagnated" name="SIN_ACUERDO (estancado)" flowable:delegateExpression="${buildStagnated}" />
+    <serviceTask id="errorResult" name="ERROR" flowable:delegateExpression="${buildError}" />
+    <endEvent id="end" name="End" />
+
+    <boundaryEvent id="bInvalid" name="ENTRADA_INVALIDA" attachedToRef="validate">
+      <errorEventDefinition errorRef="err_ENTRADA_INVALIDA" flowable:errorVariableName="codigoError" />
+    </boundaryEvent>
+    <boundaryEvent id="bUnknown" name="PRODUCTO_DESCONOCIDO" attachedToRef="stock">
+      <errorEventDefinition errorRef="err_PRODUCTO_DESCONOCIDO" flowable:errorVariableName="codigoError" />
+    </boundaryEvent>
+    <boundaryEvent id="bNoStock" name="SIN_EXISTENCIAS" attachedToRef="stock">
+      <errorEventDefinition errorRef="err_SIN_EXISTENCIAS" flowable:errorVariableName="codigoError" />
+    </boundaryEvent>
+
+    <sequenceFlow id="f1" sourceRef="start" targetRef="validate" />
+    <sequenceFlow id="f2" sourceRef="validate" targetRef="stock" />
+    <sequenceFlow id="f3" sourceRef="stock" targetRef="init" />
+    <sequenceFlow id="f4" sourceRef="init" targetRef="buyer" />
+    <sequenceFlow id="f5" sourceRef="buyer" targetRef="gwAccept" />
+
+    <sequenceFlow id="f_accept_yes" name="Yes" sourceRef="gwAccept" targetRef="agreement">
+      <conditionExpression xsi:type="tFormalExpression">${aceptable}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="f_accept_no" name="No" sourceRef="gwAccept" targetRef="gwLimit" />
+
+    <sequenceFlow id="f_limit_yes" name="Yes" sourceRef="gwLimit" targetRef="maxRounds">
+      <conditionExpression xsi:type="tFormalExpression">${ronda >= maxRondas}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="f_limit_no" name="No" sourceRef="gwLimit" targetRef="seller" />
+
+    <sequenceFlow id="f_seller" sourceRef="seller" targetRef="gwStagnant" />
+    <sequenceFlow id="f_stag_yes" name="Yes" sourceRef="gwStagnant" targetRef="stagnated">
+      <conditionExpression xsi:type="tFormalExpression">${precioNuevo == precioActual}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="f_stag_no" name="No" sourceRef="gwStagnant" targetRef="apply" />
+    <sequenceFlow id="f_loop" name="Next round" sourceRef="apply" targetRef="buyer" />
+
+    <sequenceFlow id="f_err1" sourceRef="bInvalid" targetRef="errorResult" />
+    <sequenceFlow id="f_err2" sourceRef="bUnknown" targetRef="errorResult" />
+    <sequenceFlow id="f_err3" sourceRef="bNoStock" targetRef="errorResult" />
+
+    <sequenceFlow id="f_end_a" sourceRef="agreement" targetRef="end" />
+    <sequenceFlow id="f_end_m" sourceRef="maxRounds" targetRef="end" />
+    <sequenceFlow id="f_end_s" sourceRef="stagnated" targetRef="end" />
+    <sequenceFlow id="f_end_e" sourceRef="errorResult" targetRef="end" />
+  </process>
+
+  <bpmndi:BPMNDiagram id="BPMNDiagram_priceNegotiation">
+    <bpmndi:BPMNPlane id="BPMNPlane_priceNegotiation" bpmnElement="priceNegotiation">
+      <bpmndi:BPMNShape id="shape_start" bpmnElement="start"><dc:Bounds x="40" y="222" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_validate" bpmnElement="validate"><dc:Bounds x="110" y="200" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_stock" bpmnElement="stock"><dc:Bounds x="260" y="200" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_init" bpmnElement="init"><dc:Bounds x="410" y="200" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_buyer" bpmnElement="buyer"><dc:Bounds x="560" y="200" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_gwAccept" bpmnElement="gwAccept" isMarkerVisible="true"><dc:Bounds x="720" y="215" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_gwLimit" bpmnElement="gwLimit" isMarkerVisible="true"><dc:Bounds x="830" y="215" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_seller" bpmnElement="seller"><dc:Bounds x="930" y="200" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_gwStagnant" bpmnElement="gwStagnant" isMarkerVisible="true"><dc:Bounds x="1090" y="215" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_apply" bpmnElement="apply"><dc:Bounds x="1190" y="200" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_agreement" bpmnElement="agreement"><dc:Bounds x="680" y="340" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_maxRounds" bpmnElement="maxRounds"><dc:Bounds x="810" y="340" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_stagnated" bpmnElement="stagnated"><dc:Bounds x="1060" y="340" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_errorResult" bpmnElement="errorResult"><dc:Bounds x="230" y="380" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_end" bpmnElement="end"><dc:Bounds x="1360" y="362" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_bInvalid" bpmnElement="bInvalid"><dc:Bounds x="147" y="262" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_bUnknown" bpmnElement="bUnknown"><dc:Bounds x="275" y="262" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_bNoStock" bpmnElement="bNoStock"><dc:Bounds x="335" y="262" width="36" height="36" /></bpmndi:BPMNShape>
+
+      <bpmndi:BPMNEdge id="edge_f1" bpmnElement="f1"><di:waypoint x="76" y="240" /><di:waypoint x="110" y="240" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_f2" bpmnElement="f2"><di:waypoint x="220" y="240" /><di:waypoint x="260" y="240" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_f3" bpmnElement="f3"><di:waypoint x="370" y="240" /><di:waypoint x="410" y="240" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_f4" bpmnElement="f4"><di:waypoint x="520" y="240" /><di:waypoint x="560" y="240" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_f5" bpmnElement="f5"><di:waypoint x="670" y="240" /><di:waypoint x="720" y="240" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_f_accept_yes" bpmnElement="f_accept_yes"><di:waypoint x="745" y="265" /><di:waypoint x="745" y="340" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_f_accept_no" bpmnElement="f_accept_no"><di:waypoint x="770" y="240" /><di:waypoint x="830" y="240" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_f_limit_yes" bpmnElement="f_limit_yes"><di:waypoint x="855" y="265" /><di:waypoint x="855" y="340" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_f_limit_no" bpmnElement="f_limit_no"><di:waypoint x="880" y="240" /><di:waypoint x="930" y="240" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_f_seller" bpmnElement="f_seller"><di:waypoint x="1040" y="240" /><di:waypoint x="1090" y="240" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_f_stag_yes" bpmnElement="f_stag_yes"><di:waypoint x="1115" y="265" /><di:waypoint x="1115" y="340" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_f_stag_no" bpmnElement="f_stag_no"><di:waypoint x="1140" y="240" /><di:waypoint x="1190" y="240" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_f_loop" bpmnElement="f_loop"><di:waypoint x="1245" y="200" /><di:waypoint x="1245" y="150" /><di:waypoint x="615" y="150" /><di:waypoint x="615" y="200" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_f_err1" bpmnElement="f_err1"><di:waypoint x="165" y="298" /><di:waypoint x="165" y="420" /><di:waypoint x="230" y="420" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_f_err2" bpmnElement="f_err2"><di:waypoint x="293" y="298" /><di:waypoint x="293" y="380" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_f_err3" bpmnElement="f_err3"><di:waypoint x="353" y="298" /><di:waypoint x="353" y="420" /><di:waypoint x="340" y="420" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_f_end_a" bpmnElement="f_end_a"><di:waypoint x="735" y="420" /><di:waypoint x="735" y="470" /><di:waypoint x="1378" y="470" /><di:waypoint x="1378" y="398" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_f_end_m" bpmnElement="f_end_m"><di:waypoint x="865" y="420" /><di:waypoint x="865" y="455" /><di:waypoint x="1378" y="455" /><di:waypoint x="1378" y="398" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_f_end_s" bpmnElement="f_end_s"><di:waypoint x="1170" y="380" /><di:waypoint x="1360" y="380" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_f_end_e" bpmnElement="f_end_e"><di:waypoint x="285" y="460" /><di:waypoint x="285" y="490" /><di:waypoint x="1378" y="490" /><di:waypoint x="1378" y="398" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</definitions>
